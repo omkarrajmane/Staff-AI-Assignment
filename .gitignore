@@ -1,0 +1,45 @@
+.omc/
+mythoughts.txt
+
+# draft fragments — kept locally, not part of submission
+sections/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Env / secrets
+.env
+.env.local
+
+# Local data / vector store
+.chroma/
+data/chroma/
+data/claims/
+*.sqlite3
+
+# Local tooling / test scratch (not part of submission)
+.playwright-mcp/
+artifacts/
+knitpicks.md
+
+# internal working notes
+knitpicks.md
+mythoughts.txt
+staff-ai.md
+
+# macOS
+.DS_Store
+
+# internal review transcripts, brief, redundant docs
+reviews/
+staff-ai.md
+VERIFICATION_LOG_P0.md
+ARCHITECTURE_DETAILED.md
+docs/superpowers/

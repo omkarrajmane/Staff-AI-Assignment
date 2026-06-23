@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltEdge Warranty Claims</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg:          #f4f5f7;
+      --color-surface:     #ffffff;
+      --color-border:      #e2e5ea;
+      --color-text:        #1a1d23;
+      --color-text-muted:  #6b7280;
+      --color-accent:      #2563eb;
+      --color-accent-dim:  #eff4ff;
+
+      --color-approved:    #16a34a;
+      --color-approved-bg: #f0fdf4;
+      --color-denied:      #dc2626;
+      --color-denied-bg:   #fef2f2;
+      --color-escalated:   #d97706;
+      --color-escalated-bg:#fffbeb;
+      --color-info:        #2563eb;
+      --color-info-bg:     #eff4ff;
+      --color-neutral:     #6b7280;
+      --color-neutral-bg:  #f9fafb;
+
+      --color-warn-bg:     #fef9c3;
+      --color-warn-border: #fde68a;
+      --color-warn-text:   #92400e;
+
+      --bubble-user-bg:    #2563eb;
+      --bubble-user-text:  #ffffff;
+      --bubble-agent-bg:   #f1f3f6;
+      --bubble-agent-text: #1a1d23;
+
+      --radius-sm:  6px;
+      --radius-md:  10px;
+      --radius-lg:  16px;
+      --shadow-sm:  0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+      --shadow-md:  0 4px 12px rgba(0,0,0,.08);
+
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--color-bg);
+      color: var(--color-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    header {
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    header .logo-mark {
+      width: 28px;
+      height: 28px;
+      background: var(--color-accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -.5px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-text);
+      letter-spacing: -.2px;
+    }
+
+    header .header-sub {
+      font-size: 12px;
+      color: var(--color-text-muted);
+      margin-left: 4px;
+    }
+
+    /* ── Persistent warning banner ───────────────────────────── */
+    #warning-banner {
+      background: var(--color-warn-bg);
+      border-bottom: 1px solid var(--color-warn-border);
+      color: var(--color-warn-text);
+      text-align: center;
+      padding: 7px 16px;
+      font-size: 12.5px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    /* ── Main two-column layout ──────────────────────────────── */
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Chat column ─────────────────────────────────────────── */
+    #chat-col {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--color-border);
+      background: var(--color-surface);
+    }
+
+    #transcript {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    /* ── Message bubbles ─────────────────────────────────────── */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.assistant { justify-content: flex-start; }
+
+    .msg-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--color-border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--color-text-muted);
+      font-weight: 600;
+    }
+
+    .msg-avatar.agent { background: var(--color-accent-dim); color: var(--color-accent); }
+
+    .bubble {
+      max-width: 72%;
+      padding: 10px 14px;
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg-row.user .bubble {
+      background: var(--bubble-user-bg);
+      color: var(--bubble-user-text);
+      border-bottom-right-radius: var(--radius-sm);
+    }
+
+    .msg-row.assistant .bubble {
+      background: var(--bubble-agent-bg);
+      color: var(--bubble-agent-text);
+      border-bottom-left-radius: var(--radius-sm);
+    }
+
+    /* system / image-upload marker */
+    .msg-row.system {
+      justify-content: center;
+    }
+    .msg-row.system .bubble {
+      background: transparent;
+      color: var(--color-text-muted);
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--color-border);
+    }
+
+    /* ── Thinking indicator ─────────────────────────────────── */
+    #thinking {
+      display: none;
+      padding: 0 20px 10px;
+      color: var(--color-text-muted);
+      font-size: 12.5px;
+      font-style: italic;
+    }
+
+    #thinking.visible { display: block; }
+
+    /* ── Processing / polling indicator ─────────────────────── */
+    #processing-bubble {
+      display: none;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 0 20px 10px;
+    }
+
+    #processing-bubble.visible { display: flex; }
+
+    #processing-bubble .msg-avatar { background: var(--color-accent-dim); color: var(--color-accent); }
+
+    #processing-bubble .bubble {
+      background: var(--bubble-agent-bg);
+      color: var(--color-text-muted);
+      font-size: 13px;
+      font-style: italic;
+      padding: 10px 14px;
+      border-radius: var(--radius-lg);
+      border-bottom-left-radius: var(--radius-sm);
+    }
+
+    /* ── Error banner ───────────────────────────────────────── */
+    #error-banner {
+      display: none;
+      margin: 0 20px 10px;
+      padding: 10px 14px;
+      background: var(--color-denied-bg);
+      border: 1px solid #fca5a5;
+      border-radius: var(--radius-md);
+      color: var(--color-denied);
+      font-size: 13px;
+    }
+
+    #error-banner.visible { display: block; }
+
+    /* ── Input bar ───────────────────────────────────────────── */
+    #input-bar {
+      border-top: 1px solid var(--color-border);
+      padding: 14px 16px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: var(--color-surface);
+    }
+
+    #msg-input {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--color-text);
+      line-height: 1.4;
+      min-height: 40px;
+      max-height: 120px;
+      outline: none;
+      transition: border-color .15s;
+      background: var(--color-bg);
+    }
+
+    #msg-input:focus { border-color: var(--color-accent); background: #fff; }
+    #msg-input::placeholder { color: var(--color-text-muted); }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      transition: background .15s, opacity .15s;
+      flex-shrink: 0;
+    }
+
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    #send-btn {
+      height: 40px;
+      padding: 0 18px;
+      background: var(--color-accent);
+      color: #fff;
+    }
+
+    #send-btn:not(:disabled):hover { background: #1d4ed8; }
+
+    #img-btn {
+      width: 40px;
+      height: 40px;
+      background: var(--color-bg);
+      color: var(--color-text-muted);
+      border: 1px solid var(--color-border);
+      font-size: 18px;
+    }
+
+    #img-btn:not(:disabled):hover { background: var(--color-accent-dim); color: var(--color-accent); border-color: var(--color-accent); }
+
+    #file-input { display: none; }
+
+    /* ── Decision panel ──────────────────────────────────────── */
+    #panel-col {
+      width: 340px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-bg);
+      overflow-y: auto;
+    }
+
+    #panel-inner {
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-section {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-section h3 {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* stage pill */
+    #stage-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text);
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      display: inline-block;
+    }
+
+    /* verdict badge */
+    #verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .03em;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    #verdict-badge.neutral    { background: var(--color-neutral-bg); color: var(--color-neutral); }
+    #verdict-badge.approved   { background: var(--color-approved-bg); color: var(--color-approved); }
+    #verdict-badge.denied     { background: var(--color-denied-bg); color: var(--color-denied); }
+    #verdict-badge.escalated  { background: var(--color-escalated-bg); color: var(--color-escalated); }
+    #verdict-badge.info       { background: var(--color-info-bg); color: var(--color-info); }
+
+    #verdict-badge .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0;
+    }
+
+    /* rationale */
+    #rationale-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--color-text);
+    }
+
+    .panel-empty {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      font-style: italic;
+    }
+
+    /* missing/blocking list */
+    #blocking-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #blocking-list li {
+      font-size: 12.5px;
+      color: var(--color-text);
+      padding: 6px 10px;
+      background: var(--color-warn-bg);
+      border-left: 3px solid var(--color-escalated);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      line-height: 1.45;
+    }
+
+    /* policy citations */
+    #citations-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .citation-card {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .citation-clause-id {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--color-text-muted);
+      background: var(--color-bg);
+      padding: 4px 10px;
+      border-bottom: 1px solid var(--color-border);
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+    }
+
+    .citation-text {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--color-text);
+      padding: 8px 10px;
+      font-style: italic;
+    }
+
+    /* ── Test records panel (admin / demo seam) ──────────────── */
+    /* This block is the "admin side": it exposes the seeded registry
+       fixtures so a tester can drive each outcome. In production the
+       registry is a real service and this panel does not ship. */
+    #test-records-section {
+      border-style: dashed;
+      border-color: var(--color-border);
+      background: var(--color-neutral-bg);
+    }
+
+    #test-records-section .admin-tag {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--color-neutral);
+      background: var(--color-border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    #test-records-hint {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--color-text-muted);
+      margin-bottom: 10px;
+    }
+
+    #test-records-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .test-rec {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 4px 8px;
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      padding: 7px 9px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: border-color .15s, background .15s;
+    }
+
+    .test-rec:hover { border-color: var(--color-accent); background: var(--color-accent-dim); }
+
+    .test-rec-id {
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--color-text);
+    }
+
+    .test-rec-outcome {
+      justify-self: end;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      padding: 2px 7px;
+      border-radius: 12px;
+    }
+
+    .test-rec-outcome.approved  { background: var(--color-approved-bg); color: var(--color-approved); }
+    .test-rec-outcome.denied    { background: var(--color-denied-bg);   color: var(--color-denied); }
+    .test-rec-outcome.escalated { background: var(--color-escalated-bg); color: var(--color-escalated); }
+
+    .test-rec-label {
+      grid-column: 1 / -1;
+      font-size: 11.5px;
+      color: var(--color-text-muted);
+      line-height: 1.4;
+    }
+
+    #test-records-foot {
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--color-text-muted);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--color-border);
+    }
+
+    #test-copy-flash {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-approved);
+      min-height: 14px;
+      margin-top: 8px;
+      opacity: 0;
+      transition: opacity .15s;
+    }
+
+    #test-copy-flash.visible { opacity: 1; }
+
+    /* ── Responsive collapse ─────────────────────────────────── */
+    @media (max-width: 680px) {
+      main { flex-direction: column; }
+      #chat-col { border-right: none; border-bottom: 1px solid var(--color-border); min-height: 55vh; }
+      #panel-col { width: 100%; border-top: 1px solid var(--color-border); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo-mark">V</div>
+    <h1>VoltEdge Warranty Claims</h1>
+    <span class="header-sub">P0 prototype</span>
+  </header>
+
+  <!-- Persistent warning — always visible (spec Component 6, user decision b) -->
+  <div id="warning-banner">
+    Refresh the page to start a new claim — conversation history is not saved.
+  </div>
+
+  <main>
+    <!-- Left: chat column -->
+    <section id="chat-col" aria-label="Claim conversation">
+      <div id="transcript" role="log" aria-live="polite" aria-label="Conversation transcript"></div>
+      <div id="thinking" aria-live="polite">Agent is thinking&hellip;</div>
+      <div id="processing-bubble" role="status" aria-live="polite">
+        <div class="msg-avatar agent">V</div>
+        <div class="bubble">Processing your claim&hellip;</div>
+      </div>
+      <div id="error-banner" role="alert"></div>
+      <div id="input-bar">
+        <button id="img-btn" class="btn" title="Upload a photo" aria-label="Upload photo">&#128247;</button>
+        <input id="file-input" type="file" accept="image/*" aria-hidden="true" />
+        <textarea id="msg-input" rows="1" placeholder="Describe your issue…" aria-label="Message"></textarea>
+        <button id="send-btn" class="btn" aria-label="Send message">Send</button>
+      </div>
+    </section>
+
+    <!-- Right: decision panel -->
+    <aside id="panel-col" aria-label="Claim decision panel">
+      <div id="panel-inner">
+
+        <!-- Stage -->
+        <div class="panel-section">
+          <h3>Stage</h3>
+          <span id="stage-value">—</span>
+        </div>
+
+        <!-- Verdict -->
+        <div class="panel-section">
+          <h3>Decision</h3>
+          <span id="verdict-badge" class="neutral"><span class="dot"></span>—</span>
+        </div>
+
+        <!-- Rationale -->
+        <div class="panel-section">
+          <h3>Rationale</h3>
+          <p id="rationale-text" class="panel-empty">Awaiting adjudication…</p>
+        </div>
+
+        <!-- Missing / blocking -->
+        <div class="panel-section" id="blocking-section" style="display:none">
+          <h3>Missing or blocking</h3>
+          <ul id="blocking-list"></ul>
+        </div>
+
+        <!-- Policy citations -->
+        <div class="panel-section" id="citations-section" style="display:none">
+          <h3>Policy citations</h3>
+          <div id="citations-list"></div>
+        </div>
+
+        <!-- Test records (admin / demo seam) — see ARCHITECTURE.md §11.5 -->
+        <div class="panel-section" id="test-records-section">
+          <h3>Test records<span class="admin-tag">Admin</span></h3>
+          <p id="test-records-hint">
+            Seeded registry fixtures for driving each outcome. Click an ID to copy
+            it, then paste it when the agent asks for your order number.
+          </p>
+          <div id="test-records-list"></div>
+          <p id="test-records-foot">
+            Any unseeded ID (e.g. <code>ORD-9999</code>) fails closed → <strong>ESCALATED</strong>.
+            In production this panel is replaced by a real customer login + Device
+            Registry — see ARCHITECTURE.md §11.5.
+          </p>
+          <div id="test-copy-flash" role="status" aria-live="polite"></div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    "use strict";
+
+    // -------------------------------------------------------------------------
+    // State
+    // -------------------------------------------------------------------------
+    let claimId        = null;
+    let inflight       = false;
+    let pollTimer      = null;   // setInterval handle for status polling
+    let pollAttempts   = 0;      // count of polls fired so far
+
+    // -------------------------------------------------------------------------
+    // DOM refs
+    // -------------------------------------------------------------------------
+    const transcriptEl    = document.getElementById("transcript");
+    const thinkingEl      = document.getElementById("thinking");
+    const errorBannerEl   = document.getElementById("error-banner");
+    const msgInput        = document.getElementById("msg-input");
+    const sendBtn         = document.getElementById("send-btn");
+    const imgBtn          = document.getElementById("img-btn");
+    const fileInput       = document.getElementById("file-input");
+    const stageValueEl    = document.getElementById("stage-value");
+    const verdictBadgeEl  = document.getElementById("verdict-badge");
+    const rationaleEl     = document.getElementById("rationale-text");
+    const blockingSection = document.getElementById("blocking-section");
+    const blockingList    = document.getElementById("blocking-list");
+    const citationsSection= document.getElementById("citations-section");
+    const citationsList   = document.getElementById("citations-list");
+    const processingBubble= document.getElementById("processing-bubble");
+    const testRecordsList = document.getElementById("test-records-list");
+    const testCopyFlash   = document.getElementById("test-copy-flash");
+
+    // -------------------------------------------------------------------------
+    // Helpers: loading state
+    // -------------------------------------------------------------------------
+    function setInflight(state) {
+      inflight = state;
+      sendBtn.disabled = state;
+      imgBtn.disabled  = state;
+      msgInput.disabled = state;
+      thinkingEl.classList.toggle("visible", state);
+    }
+
+    function showError(msg) {
+      errorBannerEl.textContent = "Error: " + msg;
+      errorBannerEl.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBannerEl.classList.remove("visible");
+      errorBannerEl.textContent = "";
+    }
+
+    // -------------------------------------------------------------------------
+    // Render: transcript
+    // Re-renders the full transcript from the server's transcript array (source
+    // of truth). We never locally-guess assistant text.
+    // -------------------------------------------------------------------------
+    function renderTranscript(transcript) {
+      transcriptEl.innerHTML = "";
+      for (const turn of (transcript || [])) {
+        appendBubble(turn.role, turn.content);
+      }
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    }
+
+    function appendBubble(role, content) {
+      const row = document.createElement("div");
+      row.className = "msg-row " + (role === "user" ? "user" : role === "assistant" ? "assistant" : "system");
+
+      if (role === "assistant") {
+        const avatar = document.createElement("div");
+        avatar.className = "msg-avatar agent";
+        avatar.textContent = "V";
+        row.appendChild(avatar);
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = content;
+      row.appendChild(bubble);
+
+      transcriptEl.appendChild(row);
+    }
+
+    // Append a local system marker (e.g. "📷 uploaded photo.jpg") — not from server
+    function appendSystemMarker(text) {
+      const row = document.createElement("div");
+      row.className = "msg-row system";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      transcriptEl.appendChild(row);
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    }
+
+    // -------------------------------------------------------------------------
+    // Render: decision panel
+    // Maps verdict strings case-insensitively to visual styles.
+    // -------------------------------------------------------------------------
+    const VERDICT_CLASS = {
+      approved:        "approved",
+      denied:          "denied",
+      escalated:       "escalated",
+      needs_more_info: "info",
+    };
+
+    const VERDICT_LABEL = {
+      approved:        "APPROVED",
+      denied:          "DENIED",
+      escalated:       "ESCALATED",
+      needs_more_info: "NEEDS MORE INFO",
+    };
+
+    function renderPanel(view) {
+      // Stage
+      stageValueEl.textContent = view.stage || "—";
+
+
+      // Verdict badge
+      const dec = view.decision;
+      if (dec && dec.decision) {
+        const key = dec.decision.toLowerCase();
+        const cls = VERDICT_CLASS[key] || "neutral";
+        const lbl = VERDICT_LABEL[key] || dec.decision;
+        verdictBadgeEl.className = "verdict-badge " + cls;
+        verdictBadgeEl.innerHTML = '<span class="dot"></span>' + escapeHtml(lbl);
+      } else {
+        verdictBadgeEl.className = "verdict-badge neutral";
+        verdictBadgeEl.innerHTML = '<span class="dot"></span>—';
+      }
+
+      // Rationale
+      if (dec && dec.rationale) {
+        rationaleEl.textContent = dec.rationale;
+        rationaleEl.classList.remove("panel-empty");
+      } else {
+        rationaleEl.textContent = "Awaiting adjudication…";
+        rationaleEl.classList.add("panel-empty");
+      }
+
+      // Missing / blocking
+      const blocking = (dec && dec.missing_or_blocking) ? dec.missing_or_blocking : [];
+      if (blocking.length > 0) {
+        blockingList.innerHTML = "";
+        for (const item of blocking) {
+          const li = document.createElement("li");
+          li.textContent = item;
+          blockingList.appendChild(li);
+        }
+        blockingSection.style.display = "";
+      } else {
+        blockingSection.style.display = "none";
+      }
+
+      // Policy citations
+      const citations = (dec && dec.policy_basis) ? dec.policy_basis : [];
+      if (citations.length > 0) {
+        citationsList.innerHTML = "";
+        for (const cite of citations) {
+          const card = document.createElement("div");
+          card.className = "citation-card";
+
+          const idEl = document.createElement("div");
+          idEl.className = "citation-clause-id";
+          idEl.textContent = cite.clause_id;
+
+          const txtEl = document.createElement("div");
+          txtEl.className = "citation-text";
+          txtEl.textContent = "“" + cite.quoted_text + "”";
+
+          card.appendChild(idEl);
+          card.appendChild(txtEl);
+          citationsList.appendChild(card);
+        }
+        citationsSection.style.display = "";
+      } else {
+        citationsSection.style.display = "none";
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Full re-render from any claim view object
+    function applyView(view) {
+      renderTranscript(view.transcript);
+      renderPanel(view);
+    }
+
+    // -------------------------------------------------------------------------
+    // Polling: triggered when a response carries phase == "processing"
+    //
+    // Polls GET /claims/{id}/status every POLL_INTERVAL_MS.
+    // Stops when phase is terminal (resolved / escalated_to_human / collecting /
+    // awaiting_image) OR decision is present.  Caps at POLL_MAX_ATTEMPTS then
+    // shows a graceful "still processing" message.
+    // While polling: shows the #processing-bubble (non-blocking) and keeps
+    // inputs disabled (inflight=true) so the user cannot send a new message
+    // while the async worker renders the verdict.
+    // -------------------------------------------------------------------------
+    const POLL_INTERVAL_MS  = 600;
+    const POLL_MAX_ATTEMPTS = 40;
+
+    // Phases that mean "done polling" — the worker has finished (or we handed
+    // back to the dialogue agent for more collection).
+    const POLL_TERMINAL_PHASES = new Set([
+      "resolved",
+      "escalated_to_human",
+      "collecting",
+      "awaiting_image",
+    ]);
+
+    function showProcessingBubble() {
+      processingBubble.classList.add("visible");
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    }
+
+    function hideProcessingBubble() {
+      processingBubble.classList.remove("visible");
+    }
+
+    function stopPolling() {
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer    = null;
+        pollAttempts = 0;
+      }
+      hideProcessingBubble();
+      setInflight(false);
+    }
+
+    // Fetch the full view from GET /claims/{id} and re-render once polling is done.
+    async function fetchAndApplyFullView() {
+      try {
+        const res = await fetch("/claims/" + claimId);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const view = await res.json();
+        applyView(view);
+      } catch (err) {
+        showError("Could not load claim result: " + err.message);
+      }
+    }
+
+    // One poll tick — called by setInterval.
+    async function pollTick() {
+      pollAttempts += 1;
+
+      // Hard cap: show timeout message and stop.
+      if (pollAttempts > POLL_MAX_ATTEMPTS) {
+        stopPolling();
+        appendSystemMarker(
+          "Still processing — the claim is taking longer than expected. " +
+          "Please refresh the page in a moment to check the result."
+        );
+        return;
+      }
+
+      try {
+        const res = await fetch("/claims/" + claimId + "/status");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const status = await res.json();
+
+        const phase    = status.phase;
+        const decision = status.decision;
+
+        if (POLL_TERMINAL_PHASES.has(phase) || decision !== null) {
+          stopPolling();
+          await fetchAndApplyFullView();
+        }
+        // else: keep polling — interval fires again.
+      } catch (err) {
+        // Network hiccup: log but keep polling (don't abort on a transient failure).
+        // After POLL_MAX_ATTEMPTS the hard cap above will surface the timeout message.
+        console.warn("Poll error (attempt " + pollAttempts + "):", err.message);
+      }
+    }
+
+    // Call this immediately after any response whose phase == "processing".
+    function startPolling() {
+      // Guard: cancel any existing poll before starting a new one.
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer    = null;
+        pollAttempts = 0;
+      }
+      showProcessingBubble();
+      setInflight(true);
+      // Fire the first tick immediately, then repeat.
+      pollTick();
+      pollTimer = setInterval(pollTick, POLL_INTERVAL_MS);
+    }
+
+    // Returns true when a response (or its nested .claim) is in the processing phase.
+    function isProcessing(view) {
+      return view && view.phase === "processing";
+    }
+
+    // -------------------------------------------------------------------------
+    // API calls
+    // -------------------------------------------------------------------------
+
+    // On load: POST /claims as a PURE-CHAT claim (no entitlement). This routes to
+    // the deterministic dialogue agent, which collects identity (order/serial/email)
+    // in conversation and resolves entitlement via the registry — instead of the
+    // legacy structured path. Sending an entitlement here would shunt every claim
+    // into the old converse loop that re-asks questions.
+    async function initClaim() {
+      setInflight(true);
+      clearError();
+      try {
+        const res = await fetch("/claims", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({}),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());
+        const view = await res.json();
+        claimId = view.claim_id;
+        if (isProcessing(view)) {
+          // Async path: render what we have (empty transcript) then start polling.
+          applyView(view);
+          setInflight(false);
+          startPolling();
+        } else {
+          // Synchronous path: render immediately.
+          applyView(view);
+          setInflight(false);
+        }
+      } catch (err) {
+        showError(err.message);
+        setInflight(false);
+      }
+    }
+
+    // Send a text message → POST /claims/{id}/messages
+    async function sendMessage() {
+      const content = msgInput.value.trim();
+      if (!content || !claimId || inflight) return;
+      msgInput.value = "";
+      autoResize();
+      clearError();
+      // Optimistically append the user bubble so the UI feels responsive.
+      appendBubble("user", content);
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+      setInflight(true);
+      try {
+        const res = await fetch("/claims/" + claimId + "/messages", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ content }),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());
+        const view = await res.json();
+        // view is the claim view directly (not nested under .claim)
+        if (isProcessing(view)) {
+          // Async path: re-render transcript (server is source of truth) then poll.
+          applyView(view);
+          setInflight(false);
+          startPolling();
+        } else {
+          // Synchronous path: render immediately.
+          applyView(view);
+          setInflight(false);
+        }
+      } catch (err) {
+        showError(err.message);
+        setInflight(false);
+      }
+    }
+
+    // Upload an image → POST /claims/{id}/images (multipart)
+    // NOTE: /images returns { image_status, error_reason?, claim: <view> }
+    //       The claim view is nested under `.claim` — unlike the other two endpoints.
+    async function uploadImage(file) {
+      if (!claimId || inflight) return;
+      clearError();
+
+      // Show a local marker in the chat immediately (not from server)
+      appendSystemMarker("📷 uploaded " + file.name);
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+
+      // Validator only accepts image_type values; damage photos are always "device_photo"
+      const expectedSubject = "device_photo";
+
+      setInflight(true);
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("expected_subject", expectedSubject);
+
+        const res = await fetch("/claims/" + claimId + "/images", {
+          method: "POST",
+          body:   form,
+          // No Content-Type header — browser sets multipart boundary automatically
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());
+
+        const data = await res.json();
+
+        // /images nesting: claim view is under data.claim, not at top level
+        const claimView = data.claim || null;
+
+        if (claimView && isProcessing(claimView)) {
+          // Async path: render what the server returned, then poll for the verdict.
+          applyView(claimView);
+          if (data.image_status && data.image_status !== "ok") {
+            showError("Image could not be used (" + data.image_status + ")" +
+              (data.error_reason ? ": " + data.error_reason : "") +
+              ". Please upload a clearer photo.");
+          } else {
+            clearError();
+          }
+          setInflight(false);
+          startPolling();
+        } else {
+          // Synchronous path: render immediately.
+          if (claimView) {
+            applyView(claimView);
+          }
+          if (data.image_status && data.image_status !== "ok") {
+            // Show a non-blocking notice — the transcript will already contain
+            // the agent's ask-for-better-photo message from the server.
+            showError("Image could not be used (" + data.image_status + ")" +
+              (data.error_reason ? ": " + data.error_reason : "") +
+              ". Please upload a clearer photo.");
+          } else {
+            clearError();
+          }
+          setInflight(false);
+        }
+      } catch (err) {
+        showError(err.message);
+        setInflight(false);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Auto-resize textarea
+    // -------------------------------------------------------------------------
+    function autoResize() {
+      msgInput.style.height = "auto";
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + "px";
+    }
+
+    // -------------------------------------------------------------------------
+    // Event listeners
+    // -------------------------------------------------------------------------
+    sendBtn.addEventListener("click", sendMessage);
+
+    msgInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    msgInput.addEventListener("input", autoResize);
+
+    imgBtn.addEventListener("click", function () {
+      if (!inflight) fileInput.click();
+    });
+
+    fileInput.addEventListener("change", function () {
+      const file = fileInput.files[0];
+      fileInput.value = "";  // reset so same file can be re-selected
+      if (file) uploadImage(file);
+    });
+
+    // -------------------------------------------------------------------------
+    // Test records panel (admin / demo seam)
+    // Mirrors the seeded fixtures in app/registry/fixtures.py. Lets a tester
+    // copy a known order ID to drive each adjudication outcome. In production
+    // this is replaced by a real customer login + Device Registry (ARCH §11.5).
+    // -------------------------------------------------------------------------
+    const TEST_RECORDS = [
+      { order: "ORD-1001", outcome: "approved",  cls: "approved",  label: "Valid, in-warranty — golden APPROVED path (describe a covered defect, then upload a damage photo)" },
+      { order: "ORD-1006", outcome: "approved",  cls: "approved",  label: "Surge protector on file — lightning APPROVED path (claim lightning damage, then upload a damage photo)" },
+      { order: "ORD-1002", outcome: "denied",    cls: "denied",    label: "Warranty window expired → objective deny" },
+      { order: "ORD-1003", outcome: "denied",    cls: "denied",    label: "Voided device (registry void flag) → objective deny" },
+      { order: "ORD-1004", outcome: "denied",    cls: "denied",    label: "Counterfeit device flag → objective deny" },
+      { order: "ORD-1005", outcome: "escalated", cls: "escalated", label: "Recall-batch device → human safety review" },
+    ];
+
+    let flashTimer = null;
+
+    function flashCopied(orderId) {
+      testCopyFlash.textContent = "✓ Copied " + orderId;
+      testCopyFlash.classList.add("visible");
+      if (flashTimer !== null) clearTimeout(flashTimer);
+      flashTimer = setTimeout(function () {
+        testCopyFlash.classList.remove("visible");
+      }, 1800);
+    }
+
+    function copyOrderId(orderId) {
+      // Prefer the async Clipboard API; fall back to a hidden textarea for
+      // non-secure contexts (e.g. plain http://localhost without permission).
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(orderId).then(
+          function () { flashCopied(orderId); },
+          function () { legacyCopy(orderId); }
+        );
+      } else {
+        legacyCopy(orderId);
+      }
+    }
+
+    function legacyCopy(orderId) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = orderId;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        flashCopied(orderId);
+      } catch (err) {
+        // Last resort: surface the ID so the tester can copy it manually.
+        testCopyFlash.textContent = "Copy this ID: " + orderId;
+        testCopyFlash.classList.add("visible");
+      }
+    }
+
+    function renderTestRecords() {
+      testRecordsList.innerHTML = "";
+      for (const rec of TEST_RECORDS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "test-rec";
+        btn.title = "Click to copy " + rec.order;
+
+        const idEl = document.createElement("span");
+        idEl.className = "test-rec-id";
+        idEl.textContent = rec.order;
+
+        const outEl = document.createElement("span");
+        outEl.className = "test-rec-outcome " + rec.cls;
+        outEl.textContent = rec.outcome.toUpperCase();
+
+        const labelEl = document.createElement("span");
+        labelEl.className = "test-rec-label";
+        labelEl.textContent = rec.label;
+
+        btn.appendChild(idEl);
+        btn.appendChild(outEl);
+        btn.appendChild(labelEl);
+        btn.addEventListener("click", function () { copyOrderId(rec.order); });
+        testRecordsList.appendChild(btn);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Bootstrap
+    // -------------------------------------------------------------------------
+    renderTestRecords();
+    initClaim();
+  </script>
+</body>
+</html>

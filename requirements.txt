@@ -1,0 +1,24 @@
+# --- Web / API ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20         # multipart/form-data image uploads
+
+# --- Config / validation ---
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# --- LLM + embeddings ---
+# OpenAI SDK is used twice: (1) OpenRouter chat/vision via base_url override,
+# (2) OpenAI embeddings against the native endpoint. See app/llm/.
+openai==1.59.6
+
+# --- RAG vector store (P0 retriever; ARCHITECTURE.md §4) ---
+chromadb==0.5.23
+
+# --- Image handling (quality gating; ARCHITECTURE.md §6.5) ---
+pillow==11.1.0
+
+# --- Numerics (validator brightness/blur metrics; ARCHITECTURE.md §6.5) ---
+# Imported directly by app/vision/validator.py (vectorized mean/std). Pin it
+# explicitly instead of relying on it arriving transitively via chromadb.
+numpy==2.4.6

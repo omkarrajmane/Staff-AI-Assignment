@@ -1,0 +1,37 @@
+# One-command setup: `docker compose up --build`
+# P0 prototype is a single service. Chroma is in-process (persisted to a volume);
+# registry / fraud / ledger are architecture-only (see ARCHITECTURE.md §3, §7, §8).
+services:
+  agent:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Persist the Chroma index across restarts so the policy corpus
+      # isn't re-embedded on every boot.
+      - chroma-data:/app/data/chroma
+      # Bind-mount claim JSONL audit logs to the host for observability.
+      - ./data/claims:/app/data/claims
+    restart: unless-stopped
+    # Single process by design: the async adjudication worker is in-process
+    # (asyncio queue + in-flight set + threading lock), so durability/dedup hold
+    # only within ONE process. Do NOT add `uvicorn --workers >1` here — that is the
+    # production broker swap (ARCHITECTURE.md §11.10), not a P0 flag.
+    #
+    # Readiness: /healthz returns once settings load; start_period covers the
+    # one-time policy-index embed at startup (needs OPENAI_API_KEY + network).
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz', timeout=3).status==200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  chroma-data:
